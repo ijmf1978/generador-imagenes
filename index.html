@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="Sube tu foto de referencia, describe la escena que imaginas y recibe tu imagen generada." />
+<link rel="icon" href="data:," />
+<title>Generador de imágenes</title>
+<style>
+  :root{
+    --bg:#f3f4f6; --surface:#ffffff; --surface-2:#eceef1; --ink:#171a1f; --muted:#5c6470;
+    --line:#dde1e7; --accent:#b96a1b; --accent-ink:#ffffff; --accent-soft:#f7e8d7;
+    --ok:#1e7d4f; --ok-soft:#e2f2e8; --warn:#9a6206; --warn-soft:#fdf0d3; --bad:#b3261e;
+    --radius:16px; --shadow:0 10px 30px rgba(23,26,31,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101216; --surface:#191c22; --surface-2:#22262f; --ink:#f0f1f4; --muted:#a3abb8;
+      --line:#2c313c; --accent:#e09a4a; --accent-ink:#1c1206; --accent-soft:#33251a;
+      --ok:#5cc98d; --ok-soft:#17301f; --warn:#e3b959; --warn-soft:#332a12; --bad:#f08a84;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{min-height:2.75rem;cursor:pointer}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+
+  /* ---------- Encabezado ---------- */
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;padding:12px 0 20px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:clamp(1.9rem,5vw,3rem);line-height:1.12;margin:0;letter-spacing:-.01em}
+  h1 em{color:var(--accent)}
+  .lede{margin:8px 0 0;color:var(--muted);max-width:34rem}
+  .head-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .badge-test{background:var(--warn-soft);color:var(--warn);border:1px solid currentColor;border-radius:999px;padding:4px 12px;font-size:.82rem;font-weight:600}
+  .credits{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 16px;box-shadow:var(--shadow)}
+  .credits strong{font-size:1.15rem}
+  .credits span{color:var(--muted);font-size:.88rem}
+  .btn-ghost{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:0 14px;font-size:.88rem;font-weight:600;min-height:2.25rem}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+  .steps{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 20px;padding:0;list-style:none;color:var(--muted);font-size:.92rem}
+  .steps li{display:flex;align-items:center;gap:8px}
+  .steps b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font-size:.8rem;color:var(--ink)}
+  .steps li.done b{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+
+  /* ---------- Layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;align-items:start}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}.head-side{align-items:flex-start}}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .panel + .panel{margin-top:20px}
+  .panel h2{font-size:1.05rem;margin:0 0 4px}
+  .panel .hint{margin:0 0 16px;color:var(--muted);font-size:.9rem}
+  label.field{display:block;font-weight:600;margin:20px 0 8px}
+  label.field:first-of-type{margin-top:0}
+  .field-note{font-weight:400;color:var(--muted);font-size:.88rem}
+
+  /* ---------- Referencia ---------- */
+  .drop{
+    border:2px dashed var(--line);border-radius:var(--radius);background:var(--surface-2);
+    min-height:220px;display:grid;place-items:center;text-align:center;padding:20px;cursor:pointer;
+    transition:border-color .15s ease,background .15s ease;
+  }
+  .drop:hover,.drop.over{border-color:var(--accent)}
+  .drop svg{width:44px;height:44px;color:var(--accent);margin-bottom:8px}
+  .drop p{margin:2px 0}
+  .drop .small{color:var(--muted);font-size:.86rem}
+  .preview{display:none}
+  .preview.on{display:block}
+  .preview figure{margin:0;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}
+  .preview img{display:block;width:100%;max-height:380px;object-fit:contain}
+  .file-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
+  .file-meta{color:var(--muted);font-size:.88rem;word-break:break-all}
+  .file-actions{display:flex;gap:8px}
+  input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+
+  /* ---------- Prompt ---------- */
+  textarea{
+    width:100%;min-height:110px;resize:vertical;border:1px solid var(--line);border-radius:12px;
+    background:var(--bg);padding:12px 14px;line-height:1.5;
+  }
+  textarea::placeholder{color:var(--muted)}
+  .prompt-foot{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:.84rem;margin-top:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{background:var(--accent-soft);color:var(--ink);border:1px solid transparent;border-radius:999px;padding:6px 14px;font-size:.88rem;min-height:2.25rem}
+  .chip:hover{border-color:var(--accent)}
+
+  /* ---------- Cantidad y ruta ---------- */
+  .row-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:560px){.row-2{grid-template-columns:1fr}}
+  .stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;width:max-content;background:var(--bg)}
+  .stepper button{width:48px;border:0;background:transparent;font-size:1.25rem;line-height:1}
+  .stepper button:disabled{opacity:.35;cursor:not-allowed}
+  .stepper output{min-width:44px;text-align:center;font-weight:700;font-size:1.1rem}
+  .segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  @media (max-width:560px){.segmented{grid-template-columns:1fr}}
+  .route{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;text-align:left;min-height:2.75rem}
+  .route strong{display:block;font-size:.95rem}
+  .route span{color:var(--muted);font-size:.82rem;line-height:1.35;display:block;margin-top:2px}
+  .route[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+
+  .summary{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;border-top:1px solid var(--line);margin-top:22px;padding-top:16px;color:var(--muted);font-size:.92rem}
+  .summary strong{color:var(--ink)}
+  .btn-main{
+    width:100%;margin-top:14px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);
+    font-size:1.05rem;font-weight:700;padding:14px 20px;min-height:3.25rem;
+  }
+  .btn-main:disabled{opacity:.45;cursor:not-allowed}
+  .form-error{display:none;margin-top:12px;background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:.92rem}
+  .form-error.on{display:block}
+  .rights{margin:14px 0 0;color:var(--muted);font-size:.86rem}
+
+  /* ---------- Cola ---------- */
+  .empty{color:var(--muted);font-size:.92rem;margin:0}
+  .job{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;background:var(--bg)}
+  .job:first-of-type{margin-top:0}
+  .job-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .job-prompt{font-weight:600;word-break:break-word}
+  .job-meta{color:var(--muted);font-size:.84rem;margin-top:2px}
+  .status{flex:none;font-size:.8rem;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--surface-2);color:var(--muted)}
+  .status.work{background:var(--warn-soft);color:var(--warn)}
+  .status.done{background:var(--ok-soft);color:var(--ok)}
+  .bar{height:8px;border-radius:99px;background:var(--surface-2);margin-top:12px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .4s ease}
+  .job .btn-ghost{margin-top:10px}
+
+  /* ---------- Galería e historial ---------- */
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  .result{margin:0}
+  .result img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}
+  .result figcaption{font-size:.82rem;color:var(--muted);margin-top:6px;word-break:break-word}
+  .dl{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:.88rem;font-weight:600;color:var(--accent);text-decoration:none;padding:8px 0;min-height:2.25rem}
+  .dl:hover{text-decoration:underline}
+  .history{list-style:none;margin:0;padding:0}
+  .history li{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:.9rem}
+  .history li:first-child{border-top:0;padding-top:0}
+  .history .h-prompt{font-weight:600;word-break:break-word}
+  .history .h-meta{color:var(--muted);font-size:.84rem}
+
+  footer{margin-top:28px;color:var(--muted);font-size:.86rem;text-align:center}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Tu foto, en la escena<br>que <em>imagines</em>.</h1>
+      <p class="lede">Sube una imagen de referencia, describe lo que quieres ver y recibe tu imagen generada, lista para descargar.</p>
+    </div>
+    <div class="head-side">
+      <span class="badge-test">Modo de prueba · sin cobros</span>
+      <div class="credits" aria-label="Saldo de créditos">
+        <strong id="creditBalance">10</strong><span>créditos</span>
+        <button type="button" class="btn-ghost" id="topUp">+10 de prueba</button>
+      </div>
+    </div>
+  </header>
+
+  <ol class="steps" aria-label="Pasos">
+    <li id="step1"><b>1</b> Sube tu referencia</li>
+    <li id="step2"><b>2</b> Describe la escena</li>
+    <li id="step3"><b>3</b> Descarga tu imagen</li>
+  </ol>
+
+  <div class="grid">
+    <!-- ============ Formulario ============ -->
+    <section class="panel" aria-labelledby="formTitle">
+      <h2 id="formTitle">Crear una imagen</h2>
+      <p class="hint">1 crédito por imagen. El crédito se descuenta solo cuando tu imagen se entrega.</p>
+
+      <label class="field" for="refInput">1 · Imagen de referencia</label>
+      <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Subir imagen de referencia">
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+          <p><strong>Toca para subir tu foto</strong> o arrástrala aquí</p>
+          <p class="small">JPG, PNG o WEBP · máximo 15 MB · también puedes pegarla</p>
+        </div>
+      </div>
+      <input type="file" id="refInput" accept="image/jpeg,image/png,image/webp" />
+      <div class="preview" id="previewBox">
+        <figure><img id="previewImg" alt="Vista previa de tu imagen de referencia" /></figure>
+        <div class="file-row">
+          <span class="file-meta" id="fileMeta"></span>
+          <span class="file-actions">
+            <button type="button" class="btn-ghost" id="replaceBtn">Cambiar</button>
+            <button type="button" class="btn-ghost" id="removeBtn">Quitar</button>
+          </span>
+        </div>
+      </div>
+
+      <label class="field" for="prompt">2 · Describe lo que quieres <span class="field-note">(el prompt)</span></label>
+      <textarea id="prompt" maxlength="500" placeholder="Ejemplo: con un vestido rojo en una playa al atardecer, luz cálida, foto de cuerpo completo"></textarea>
+      <div class="prompt-foot">
+        <span>Escena, ropa, lugar y luz: mientras más claro, mejor.</span>
+        <span id="charCount">0 / 500</span>
+      </div>
+      <div class="chips" aria-label="Ejemplos de descripción">
+        <button type="button" class="chip">Vestido rojo en una playa al atardecer</button>
+        <button type="button" class="chip">Retrato profesional en una oficina moderna</button>
+        <button type="button" class="chip">Calle de ciudad de noche, luces de neón</button>
+        <button type="button" class="chip">En un bosque con luz de mañana</button>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label class="field" id="qtyLabel">Cantidad de imágenes</label>
+          <div class="stepper" role="group" aria-labelledby="qtyLabel">
+            <button type="button" id="qtyMinus" aria-label="Una imagen menos">−</button>
+            <output id="qtyOut" aria-live="polite">1</output>
+            <button type="button" id="qtyPlus" aria-label="Una imagen más">+</button>
+          </div>
+        </div>
+        <div>
+          <label class="field" id="costLabel">Costo</label>
+          <p style="margin:8px 0 0" aria-labelledby="costLabel"><strong id="costOut">1 crédito</strong></p>
+        </div>
+      </div>
+
+      <label class="field" id="routeLabel">Ruta de generación</label>
+      <div class="segmented" role="group" aria-labelledby="routeLabel">
+        <button type="button" class="route" data-route="auto" aria-pressed="true">
+          <strong>Automática</strong><span>Recomendada. La más rápida disponible, con respaldo.</span>
+        </button>
+        <button type="button" class="route" data-route="venice" aria-pressed="false">
+          <strong>Venice</strong><span>En la nube, en segundos.</span>
+        </button>
+        <button type="button" class="route" data-route="local" aria-pressed="false">
+          <strong>Local</strong><span>En nuestro equipo. Tarda más.</span>
+        </button>
+      </div>
+
+      <div class="summary">
+        <span>Saldo disponible: <strong id="availOut">10 créditos</strong></span>
+        <span>Tiempo estimado: <strong id="etaOut">menos de 1 minuto</strong></span>
+      </div>
+
+      <button type="button" class="btn-main" id="generateBtn">Generar mi imagen</button>
+      <p class="form-error" id="formError" role="alert"></p>
+      <p class="rights">Usa solo imágenes sobre las que tengas derechos. Si tu referencia ya existe en internet, te entregaremos una versión <strong>similar, no una copia</strong>, y te lo avisaremos.</p>
+    </section>
+
+    <!-- ============ Cola, galería, historial ============ -->
+    <div>
+      <section class="panel" aria-labelledby="queueTitle">
+        <h2 id="queueTitle">Tu solicitud</h2>
+        <p class="hint">Aquí ves el avance: en cola, revisión de la referencia y generación.</p>
+        <div id="queueBox"><p class="empty">Todavía no hay solicitudes. Cuando generes, el avance aparecerá aquí.</p></div>
+      </section>
+
+      <section class="panel" aria-labelledby="galleryTitle">
+        <h2 id="galleryTitle">Tus imágenes</h2>
+        <p class="hint" id="galleryHint">Los resultados listos para descargar aparecerán aquí.</p>
+        <div class="gallery" id="galleryBox"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="historyTitle">
+        <h2 id="historyTitle">Historial de esta sesión</h2>
+        <p class="hint">Solicitudes hechas desde que abriste la página.</p>
+        <ul class="history" id="historyBox"><li><span class="h-meta">Sin solicitudes todavía.</span></li></ul>
+      </section>
+    </div>
+  </div>
+
+  <footer>Generador de imágenes · Modo de prueba: las vistas previas se crean en tu navegador y aún no se conecta el motor de generación ni el cobro.</footer>
+</div>
+
+<p class="sr-only" aria-live="polite" id="liveRegion"></p>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     CONFIGURACIÓN — para conectar el motor real más adelante.
+     Cuando la cola segura esté lista, coloca aquí su dirección
+     (nunca claves secretas en esta página: vive en el servidor).
+     Mientras motorUrl esté vacío, la página trabaja en modo de
+     prueba con vistas previas hechas en el navegador.
+     ============================================================ */
+  var CONFIG = {
+    motorUrl: "",          // ej. "https://tu-cola.example.com/solicitudes"
+    creditosIniciales: 10, // saldo de prueba
+    maxCantidad: 4
+  };
+
+  var state = {
+    credits: CONFIG.creditosIniciales,
+    reserved: 0,
+    qty: 1,
+    route: "auto",
+    file: null,
+    previewUrl: null,
+    jobs: [],
+    seq: 0
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var dropZone=$("dropZone"), refInput=$("refInput"), previewBox=$("previewBox"),
+      previewImg=$("previewImg"), fileMeta=$("fileMeta"), promptEl=$("prompt"),
+      charCount=$("charCount"), qtyOut=$("qtyOut"), costOut=$("costOut"),
+      availOut=$("availOut"), etaOut=$("etaOut"), generateBtn=$("generateBtn"),
+      formError=$("formError"), queueBox=$("queueBox"), galleryBox=$("galleryBox"),
+      galleryHint=$("galleryHint"), historyBox=$("historyBox"), live=$("liveRegion");
+
+  var ROUTES = {
+    auto:   { label:"Automática", eta:"menos de 1 minuto", stepMs:1100 },
+    venice: { label:"Venice",     eta:"menos de 1 minuto", stepMs:1000 },
+    local:  { label:"Local",      eta:"varios minutos",    stepMs:2600 }
+  };
+
+  function available(){ return state.credits - state.reserved; }
+  function plural(n, one, many){ return n + " " + (n===1 ? one : many); }
+
+  function refresh(){
+    $("creditBalance").textContent = state.credits;
+    availOut.textContent = plural(available(), "crédito", "créditos");
+    qtyOut.textContent = state.qty;
+    costOut.textContent = plural(state.qty, "crédito", "créditos");
+    etaOut.textContent = ROUTES[state.route].eta;
+    $("qtyMinus").disabled = state.qty <= 1;
+    $("qtyPlus").disabled = state.qty >= CONFIG.maxCantidad;
+    generateBtn.textContent = state.qty === 1 ? "Generar mi imagen" : "Generar mis " + state.qty + " imágenes";
+    $("step1").classList.toggle("done", !!state.file);
+    $("step2").classList.toggle("done", promptEl.value.trim().length >= 8);
+  }
+
+  function showError(msg){
+    formError.textContent = msg;
+    formError.classList.toggle("on", !!msg);
+  }
+
+  /* ---------- Referencia: subir, arrastrar, pegar ---------- */
+  function setFile(file){
+    showError("");
+    if(!file) return;
+    if(!/^image\/(jpeg|png|webp)$/.test(file.type)){
+      showError("Ese archivo no es una imagen válida. Sube un JPG, PNG o WEBP.");
+      return;
+    }
+    if(file.size > 15 * 1024 * 1024){
+      showError("La imagen pesa más de 15 MB. Sube una más ligera.");
+      return;
+    }
+    if(state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+    state.file = file;
+    state.previewUrl = URL.createObjectURL(file);
+    previewImg.src = state.previewUrl;
+    fileMeta.textContent = file.name + " · " + (file.size/1024/1024).toFixed(2) + " MB";
+    previewBox.classList.add("on");
+    dropZone.style.display = "none";
+    refresh();
+  }
+  function clearFile(){
+    state.file = null;
+    if(state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+    state.previewUrl = null;
+    previewImg.removeAttribute("src");
+    previewBox.classList.remove("on");
+    dropZone.style.display = "";
+    refInput.value = "";
+    refresh();
+  }
+  dropZone.addEventListener("click", function(){ refInput.click(); });
+  dropZone.addEventListener("keydown", function(e){
+    if(e.key === "Enter" || e.key === " "){ e.preventDefault(); refInput.click(); }
+  });
+  ["dragover","dragenter"].forEach(function(ev){
+    dropZone.addEventListener(ev, function(e){ e.preventDefault(); dropZone.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    dropZone.addEventListener(ev, function(e){ e.preventDefault(); dropZone.classList.remove("over"); });
+  });
+  dropZone.addEventListener("drop", function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if(f) setFile(f);
+  });
+  document.addEventListener("paste", function(e){
+    var items = e.clipboardData && e.clipboardData.items;
+    if(!items) return;
+    for(var i=0;i<items.length;i++){
+      if(items[i].type.indexOf("image/") === 0){ setFile(items[i].getAsFile()); break; }
+    }
+  });
+  refInput.addEventListener("change", function(){ setFile(refInput.files[0]); });
+  $("replaceBtn").addEventListener("click", function(){ refInput.click(); });
+  $("removeBtn").addEventListener("click", clearFile);
+
+  /* ---------- Prompt ---------- */
+  promptEl.addEventListener("input", function(){
+    charCount.textContent = promptEl.value.length + " / 500";
+    showError("");
+    refresh();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(chip){
+    chip.addEventListener("click", function(){
+      promptEl.value = chip.textContent.trim();
+      promptEl.dispatchEvent(new Event("input"));
+      promptEl.focus();
+    });
+  });
+
+  /* ---------- Cantidad y ruta ---------- */
+  $("qtyMinus").addEventListener("click", function(){ if(state.qty>1){ state.qty--; refresh(); } });
+  $("qtyPlus").addEventListener("click", function(){ if(state.qty<CONFIG.maxCantidad){ state.qty++; refresh(); } });
+  Array.prototype.forEach.call(document.querySelectorAll(".route"), function(btn){
+    btn.addEventListener("click", function(){
+      state.route = btn.getAttribute("data-route");
+      Array.prototype.forEach.call(document.querySelectorAll(".route"), function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      refresh();
+    });
+  });
+  $("topUp").addEventListener("click", function(){
+    state.credits += 10;
+    showError("");
+    refresh();
+  });
+
+  /* ---------- Vista previa de prueba (canvas) ----------
+     Aplica un ambiente de color según palabras del prompt.
+     Es solo una vista previa: la imagen real la hará el motor. */
+  function moodFor(text){
+    var t = text.toLowerCase();
+    if(/atardecer|playa|sunset|dorad/.test(t)) return {a:"rgba(255,120,60,.38)", b:"rgba(190,40,90,.28)", f:"saturate(1.25) contrast(1.05) sepia(.25)"};
+    if(/noche|neón|neon|ciudad/.test(t))       return {a:"rgba(30,60,160,.42)",  b:"rgba(150,40,160,.30)", f:"saturate(1.2) contrast(1.12) brightness(.88)"};
+    if(/bosque|naturaleza|mañana|jardín|jardin/.test(t)) return {a:"rgba(60,160,80,.30)", b:"rgba(240,220,120,.22)", f:"saturate(1.18) contrast(1.03) brightness(1.05)"};
+    if(/rojo|elegante|gala/.test(t))           return {a:"rgba(180,20,40,.32)",  b:"rgba(60,0,20,.30)",    f:"saturate(1.3) contrast(1.1)"};
+    if(/oficina|profesional|negocio/.test(t))  return {a:"rgba(90,130,180,.26)", b:"rgba(230,235,240,.18)",f:"saturate(.92) contrast(1.06) brightness(1.04)"};
+    return {a:"rgba(224,154,74,.26)", b:"rgba(90,60,140,.22)", f:"saturate(1.15) contrast(1.06)"};
+  }
+  function makePreview(file, promptText, index){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        var S = 1024, c = document.createElement("canvas");
+        c.width = S; c.height = S;
+        var ctx = c.getContext("2d");
+        var scale = Math.max(S/img.width, S/img.height) * (1 + index*0.06);
+        var w = img.width*scale, h = img.height*scale;
+        var mood = moodFor(promptText);
+        ctx.filter = mood.f;
+        ctx.drawImage(img, (S-w)/2 + index*14, (S-h)/2, w, h);
+        ctx.filter = "none";
+        var g = ctx.createLinearGradient(0,0,S,S);
+        g.addColorStop(0, mood.a); g.addColorStop(1, mood.b);
+        ctx.globalCompositeOperation = "overlay";
+        ctx.fillStyle = g; ctx.fillRect(0,0,S,S);
+        ctx.globalCompositeOperation = "source-over";
+        var v = ctx.createRadialGradient(S/2,S/2,S*0.35,S/2,S/2,S*0.75);
+        v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,.35)");
+        ctx.fillStyle = v; ctx.fillRect(0,0,S,S);
+        ctx.fillStyle = "rgba(0,0,0,.45)";
+        ctx.fillRect(0, S-52, S, 52);
+        ctx.fillStyle = "#fff";
+        ctx.font = "600 26px system-ui, sans-serif";
+        ctx.fillText("VISTA PREVIA DE PRUEBA", 28, S-18);
+        URL.revokeObjectURL(url);
+        c.toBlob(function(blob){
+          if(blob) resolve(blob); else reject(new Error("canvas"));
+        }, "image/png");
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("img")); };
+      img.src = url;
+    });
+  }
+
+  /* ---------- Cola de solicitudes ---------- */
+  var STAGES = ["En cola", "Revisando tu referencia", "Generando", "Entregado"];
+  var processing = false;
+
+  function renderQueue(){
+    if(!state.jobs.length){
+      queueBox.innerHTML = '<p class="empty">Todavía no hay solicitudes. Cuando generes, el avance aparecerá aquí.</p>';
+      return;
+    }
+    queueBox.innerHTML = "";
+    state.jobs.slice().reverse().forEach(function(job){
+      var div = document.createElement("div");
+      div.className = "job";
+      var pct = Math.round(job.stage/(STAGES.length-1)*100);
+      var statusClass = job.stage >= 3 ? "status done" : (job.stage >= 1 ? "status work" : "status");
+      div.innerHTML =
+        '<div class="job-head"><span class="job-prompt"></span>' +
+        '<span class="' + statusClass + '">' + STAGES[job.stage] + '</span></div>' +
+        '<p class="job-meta"></p>' +
+        '<div class="bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + pct + '%"></i></div>';
+      div.querySelector(".job-prompt").textContent = job.prompt;
+      div.querySelector(".job-meta").textContent =
+        plural(job.qty,"imagen","imágenes") + " · ruta " + ROUTES[job.route].label +
+        " · " + plural(job.qty,"crédito","créditos") +
+        (job.stage >= 3 ? " descontado" + (job.qty>1?"s":"") : " al entregar");
+      if(job.stage === 0){
+        var cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "btn-ghost";
+        cancel.textContent = "Cancelar solicitud";
+        cancel.addEventListener("click", function(){
+          state.jobs = state.jobs.filter(function(j){ return j !== job; });
+          state.reserved -= job.qty;
+          addHistory(job, "Cancelada");
+          renderQueue(); refresh();
+        });
+        div.appendChild(cancel);
+      }
+      queueBox.appendChild(div);
+    });
+  }
+
+  function addHistory(job, outcome){
+    if(historyBox.querySelector(".h-meta") && state.jobs.length <= 1 && outcome !== "Entregada"){
+      historyBox.innerHTML = "";
+    } else if(historyBox.children.length === 1 && historyBox.textContent.indexOf("Sin solicitudes") !== -1){
+      historyBox.innerHTML = "";
+    }
+    var li = document.createElement("li");
+    var left = document.createElement("span");
+    left.innerHTML = '<span class="h-prompt"></span><br><span class="h-meta"></span>';
+    left.querySelector(".h-prompt").textContent = job.prompt;
+    left.querySelector(".h-meta").textContent =
+      job.time + " · " + plural(job.qty,"imagen","imágenes") + " · " + ROUTES[job.route].label;
+    var right = document.createElement("span");
+    right.className = "h-meta";
+    right.textContent = outcome;
+    li.appendChild(left); li.appendChild(right);
+    historyBox.insertBefore(li, historyBox.firstChild);
+  }
+
+  function deliver(job){
+    var chain = Promise.resolve();
+    for(var i=0;i<job.qty;i++){
+      (function(index){
+        chain = chain.then(function(){
+          return makePreview(job.file, job.prompt, index).then(function(blob){
+            var url = URL.createObjectURL(blob);
+            var fig = document.createElement("figure");
+            fig.className = "result";
+            var img = document.createElement("img");
+            img.src = url;
+            img.alt = "Imagen generada (vista previa de prueba): " + job.prompt;
+            var cap = document.createElement("figcaption");
+            cap.textContent = job.prompt;
+            var a = document.createElement("a");
+            a.className = "dl";
+            a.href = url;
+            a.download = "imagen-" + job.id + "-" + (index+1) + ".png";
+            a.textContent = "Descargar";
+            fig.appendChild(img); fig.appendChild(cap); fig.appendChild(a);
+            galleryBox.insertBefore(fig, galleryBox.firstChild);
+          });
+        });
+      })(i);
+    }
+    return chain.then(function(){
+      galleryHint.textContent = "Toca «Descargar» para guardar cada imagen. En modo de prueba son vistas previas con ambiente de color.";
+      $("step3").classList.add("done");
+    });
+  }
+
+  function processQueue(){
+    if(processing) return;
+    var job = null;
+    for(var i=0;i<state.jobs.length;i++){
+      if(state.jobs[i].stage === 0){ job = state.jobs[i]; break; }
+    }
+    if(!job) return;
+    processing = true;
+    var stepMs = ROUTES[job.route].stepMs;
+    function advance(){
+      job.stage++;
+      renderQueue();
+      live.textContent = "Solicitud «" + job.prompt + "»: " + STAGES[job.stage] + ".";
+      if(job.stage < 3){
+        setTimeout(advance, stepMs);
+      } else {
+        deliver(job).then(function(){
+          state.reserved -= job.qty;
+          state.credits -= job.qty;   // se cobra solo al entregar
+          addHistory(job, "Entregada · −" + plural(job.qty,"crédito","créditos"));
+          renderQueue(); refresh();
+          processing = false;
+          processQueue();
+        }).catch(function(){
+          state.reserved -= job.qty;  // si falla, no se cobra
+          addHistory(job, "Falló · sin cobro");
+          showError("Algo falló al preparar tu imagen y no se te cobró. Inténtalo de nuevo.");
+          renderQueue(); refresh();
+          processing = false;
+          processQueue();
+        });
+      }
+    }
+    setTimeout(advance, stepMs);
+  }
+
+  generateBtn.addEventListener("click", function(){
+    showError("");
+    var text = promptEl.value.trim();
+    if(!state.file){
+      showError("Primero sube tu imagen de referencia (paso 1).");
+      dropZone.focus();
+      return;
+    }
+    if(text.length < 8){
+      showError("Describe la escena que quieres (paso 2), con un poco más de detalle.");
+      promptEl.focus();
+      return;
+    }
+    if(state.qty > available()){
+      showError("No te alcanzan los créditos: necesitas " + plural(state.qty,"crédito","créditos") +
+                " y tienes " + plural(available(),"crédito","créditos") + " disponibles. Recarga créditos de prueba arriba.");
+      return;
+    }
+    state.seq++;
+    var now = new Date();
+    var job = {
+      id: state.seq,
+      file: state.file,
+      prompt: text,
+      qty: state.qty,
+      route: state.route,
+      stage: 0,
+      time: now.toLocaleTimeString("es", {hour:"2-digit", minute:"2-digit"})
+    };
+    state.jobs.push(job);
+    state.reserved += job.qty;
+    renderQueue(); refresh();
+    live.textContent = "Solicitud en cola: " + text;
+    processQueue();
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
