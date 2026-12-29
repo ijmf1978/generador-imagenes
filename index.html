@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="description" content="Sube tu foto de referencia, describe la escena que imaginas y recibe tu imagen generada." />
+<meta name="description" content="Sube hasta 4 fotos de referencia, describe la escena que imaginas y recibe tu imagen generada." />
 <link rel="icon" href="data:," />
 <title>Generador de imágenes</title>
 <style>
@@ -110,7 +110,7 @@
   .conn-status.bad{color:var(--bad)} .conn-status.bad .dot{background:var(--bad)}
   .conn-note{margin:12px 0 0 !important;font-size:.86rem !important}
 
-  /* ---------- Referencia ---------- */
+  /* ---------- Referencias (hasta 4) ---------- */
   .drop{
     border:2px dashed var(--line);border-radius:var(--radius);background:var(--surface-2);
     min-height:220px;display:grid;place-items:center;text-align:center;padding:20px;cursor:pointer;
@@ -120,13 +120,20 @@
   .drop svg{width:44px;height:44px;color:var(--accent);margin-bottom:8px}
   .drop p{margin:2px 0}
   .drop .small{color:var(--muted);font-size:.86rem}
-  .preview{display:none}
-  .preview.on{display:block}
-  .preview figure{margin:0;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}
-  .preview img{display:block;width:100%;max-height:380px;object-fit:contain}
-  .file-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
-  .file-meta{color:var(--muted);font-size:.88rem;word-break:break-all}
-  .file-actions{display:flex;gap:8px}
+  .ref-grid{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .ref-grid.on{display:grid}
+  @media (max-width:480px){.ref-grid{grid-template-columns:1fr}}
+  .ref-card{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2)}
+  .ref-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+  .ref-card figcaption{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface)}
+  .ref-meta{font-size:.84rem;color:var(--muted);word-break:break-all}
+  .ref-meta strong{color:var(--ink);display:block;font-size:.9rem}
+  .btn-add-ref{
+    display:none;width:100%;margin-top:12px;border:2px dashed var(--line);border-radius:12px;
+    background:var(--surface-2);padding:12px;font-weight:700;min-height:3rem;
+  }
+  .btn-add-ref.on{display:block}
+  .btn-add-ref:hover{border-color:var(--accent);color:var(--accent)}
   input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 
   /* ---------- Prompt ---------- */
@@ -188,6 +195,27 @@
   .result figcaption{font-size:.82rem;color:var(--muted);margin-top:6px;word-break:break-word}
   .dl{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:.88rem;font-weight:600;color:var(--accent);text-decoration:none;padding:8px 0;min-height:2.25rem}
   .dl:hover{text-decoration:underline}
+  .result-actions{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+  .btn-video{background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:0 14px;font-size:.88rem;font-weight:700;min-height:2.25rem;margin-top:6px}
+  .btn-video:hover{filter:brightness(1.07)}
+  .result video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block;background:#000}
+  dialog.video-dialog{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);padding:20px;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+  dialog.video-dialog::backdrop{background:rgba(0,0,0,.55)}
+  .video-dialog h2{margin:0 0 4px;font-size:1.15rem}
+  .video-dialog .hint{margin:0 0 14px;color:var(--muted);font-size:.9rem}
+  .video-dialog figure{margin:0 0 6px}
+  .video-dialog figure img{width:100%;max-height:300px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);display:block}
+  .video-dialog textarea{min-height:76px}
+  .duration{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .quote-box{margin-top:16px;background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:.94rem}
+  
+  .video-status{display:none;margin-top:12px;border-radius:10px;padding:10px 14px;font-size:.92rem;background:var(--warn-soft);color:var(--warn)}
+  .video-status.on{display:block}
+  .video-status.ok{background:var(--ok-soft);color:var(--ok)}
+  .video-status.bad{background:var(--bad-soft);color:var(--bad)}
+  .dialog-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .dialog-actions .btn-main{width:auto;flex:1;margin-top:0}
+  .dialog-actions .btn-ghost{min-height:3.25rem;padding:0 18px}
   .history{list-style:none;margin:0;padding:0}
   .history li{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:.9rem}
   .history li:first-child{border-top:0;padding-top:0}
@@ -205,7 +233,7 @@
   <header>
     <div>
       <h1>Tu foto, en la escena<br>que <em>imagines</em>.</h1>
-      <p class="lede">Sube una imagen de referencia, describe lo que quieres ver y recibe tu imagen generada, lista para descargar.</p>
+      <p class="lede">Sube una o varias fotos de referencia —por ejemplo, dos personas para unirlas en una sola imagen—, describe lo que quieres ver y recibe tu imagen generada, lista para descargar o convertir en video.</p>
     </div>
     <div class="head-side">
       <span class="badge-test" id="modeBadge">Modo de prueba · sin cobros</span>
@@ -217,9 +245,9 @@
   </header>
 
   <ol class="steps" aria-label="Pasos">
-    <li id="step1"><b>1</b> Sube tu referencia</li>
+    <li id="step1"><b>1</b> Sube tus referencias (hasta 4)</li>
     <li id="step2"><b>2</b> Describe la escena</li>
-    <li id="step3"><b>3</b> Descarga tu imagen</li>
+    <li id="step3"><b>3</b> Descarga tu imagen o conviértela en video</li>
   </ol>
 
   <!-- ============ Conexión de prueba por Tailscale ============ -->
@@ -262,25 +290,17 @@
       <h2 id="formTitle">Crear una imagen</h2>
       <p class="hint">1 crédito por imagen. El crédito se descuenta solo cuando tu imagen se entrega.</p>
 
-      <label class="field" for="refInput">1 · Imagen de referencia</label>
-      <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Subir imagen de referencia">
+      <label class="field" for="refInput">1 · Imágenes de referencia <span class="field-note">(hasta 4: sube dos personas para unirlas en una sola imagen)</span></label>
+      <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Subir imágenes de referencia">
         <div>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
-          <p><strong>Toca para subir tu foto</strong> o arrástrala aquí</p>
-          <p class="small">JPG, PNG o WEBP · máximo 15 MB · también puedes pegarla</p>
+          <p><strong>Toca para subir tus fotos</strong> o arrástralas aquí</p>
+          <p class="small">Hasta 4 referencias · JPG, PNG o WEBP · máximo 15 MB cada una · también puedes pegarlas</p>
         </div>
       </div>
-      <input type="file" id="refInput" accept="image/jpeg,image/png,image/webp" />
-      <div class="preview" id="previewBox">
-        <figure><img id="previewImg" alt="Vista previa de tu imagen de referencia" /></figure>
-        <div class="file-row">
-          <span class="file-meta" id="fileMeta"></span>
-          <span class="file-actions">
-            <button type="button" class="btn-ghost" id="replaceBtn">Cambiar</button>
-            <button type="button" class="btn-ghost" id="removeBtn">Quitar</button>
-          </span>
-        </div>
-      </div>
+      <input type="file" id="refInput" accept="image/jpeg,image/png,image/webp" multiple />
+      <div class="ref-grid" id="refGrid" aria-live="polite"></div>
+      <button type="button" class="btn-add-ref" id="addRefBtn">+ Añadir otra referencia</button>
 
       <label class="field" for="prompt">2 · Describe lo que quieres <span class="field-note">(el prompt)</span></label>
       <textarea id="prompt" maxlength="500" placeholder="Ejemplo: con un vestido rojo en una playa al atardecer, luz cálida, foto de cuerpo completo"></textarea>
@@ -293,6 +313,7 @@
         <button type="button" class="chip">Retrato profesional en una oficina moderna</button>
         <button type="button" class="chip">Calle de ciudad de noche, luces de neón</button>
         <button type="button" class="chip">En un bosque con luz de mañana</button>
+        <button type="button" class="chip">Las dos personas juntas, abrazadas, en una playa al atardecer</button>
       </div>
 
       <div class="row-2">
@@ -319,7 +340,7 @@
           <strong>Venice</strong><span>En la nube, en segundos.</span>
         </button>
         <button type="button" class="route" data-route="local" aria-pressed="false">
-          <strong>Local</strong><span>En nuestro equipo. Tarda más.</span>
+          <strong>Local</strong><span>En nuestro equipo. Tarda más. Si son varias modelos, se incorporan todas a un solo fondo.</span>
         </button>
       </div>
 
@@ -330,7 +351,7 @@
 
       <button type="button" class="btn-main" id="generateBtn">Generar mi imagen</button>
       <p class="form-error" id="formError" role="alert"></p>
-      <p class="rights">Usa solo imágenes sobre las que tengas derechos. Si tu referencia ya existe en internet, te entregaremos una versión <strong>similar, no una copia</strong>, y te lo avisaremos.</p>
+      <p class="rights">Usa solo imágenes sobre las que tengas derechos. Si alguna referencia ya existe en internet, te entregaremos una versión <strong>similar, no una copia</strong>, y te lo avisaremos.</p>
     </section>
 
     <!-- ============ Cola, galería, historial ============ -->
@@ -343,7 +364,7 @@
 
       <section class="panel" aria-labelledby="galleryTitle">
         <h2 id="galleryTitle">Tus imágenes</h2>
-        <p class="hint" id="galleryHint">Los resultados listos para descargar aparecerán aquí.</p>
+        <p class="hint" id="galleryHint">Los resultados listos para descargar aparecerán aquí. Cada imagen entregada trae su botón «Convertir en video».</p>
         <div class="gallery" id="galleryBox"></div>
       </section>
 
@@ -354,6 +375,20 @@
       </section>
     </div>
   </div>
+
+  <dialog class="video-dialog" id="videoDialog" aria-labelledby="videoTitle">
+    <h2 id="videoTitle">Convertir en video</h2>
+    <p class="hint">El video se genera en tu computadora con Venice: 5 segundos a partir de esta imagen.</p>
+    <figure><img id="videoImg" alt="Imagen que se convertirá en video" /></figure>
+    <label class="field" for="videoPrompt">Movimiento que quieres <span class="field-note">(opcional)</span></label>
+    <textarea id="videoPrompt" maxlength="300" placeholder="Ejemplo: camina hacia la cámara sonriendo, el pelo se mueve con la brisa"></textarea>
+    <div class="quote-box" aria-live="polite"><strong>Costo fijo: 4 créditos de prueba</strong> por el video de 5 segundos. Se descuentan solo cuando el video se entrega; si falla, no se cobra nada.</div>
+    <p class="video-status" id="videoStatus" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn-ghost" id="videoCancel">Cerrar</button>
+      <button type="button" class="btn-main" id="videoConfirmBtn">Generar video · 4 créditos</button>
+    </div>
+  </dialog>
 
   <footer id="footNote">Generador de imágenes · Modo de prueba: sin conectar, las vistas previas se crean en tu navegador. Conecta por Tailscale arriba para generar de verdad en tu computadora.</footer>
 </div>
@@ -379,15 +414,30 @@
        GET    {base}/salud
               -> { ok:true, motor:"...", cola:0 }
        POST   {base}/solicitudes        (multipart/form-data)
-              campos: referencia (archivo), prompt, cantidad,
+              campos: referencia, referencia2, referencia3,
+                      referencia4 (archivos, hasta 4 referencias
+                      para unir varias personas en una imagen),
+                      prompt, cantidad,
                       ruta ("auto"|"venice"|"local")
               -> { id:"...", estado:"cola" }
        GET    {base}/solicitudes/{id}
               -> { id, estado:"cola"|"revision"|"generando"|
                         "entregado"|"error",
                    posicion:1, mensaje:"...",
-                   imagenes:["https://..." o "/ruta/relativa"] }
+                   imagenes:["https://..." o "/ruta/relativa"],
+                   video:"data:video/mp4;base64,..." }
        DELETE {base}/solicitudes/{id}   (cancelar en cola)
+
+     Video (botón «Convertir en video» sobre cada imagen):
+       POST   {base}/videos             (multipart/form-data)
+              campos: referencia (archivo de la imagen entregada),
+                      prompt — movimiento, puede ir vacío —,
+                      segundos=5
+              -> { id:"...", estado:"cola" }
+       El sondeo es el mismo GET {base}/solicitudes/{id} hasta
+       estado "entregado", con el campo video como data URI MP4
+       y mensaje. Costo fijo: 4 créditos de prueba, descontados
+       solo al entregar. No hay cotización previa.
 
      Todas las llamadas llevan el encabezado
      X-Codigo-Invitacion cuando hay código. El motor debe
@@ -399,6 +449,8 @@
     motorUrl: "",          // vacío = se escribe en la página (Tailscale)
     creditosIniciales: 100, // saldo de prueba
     maxCantidad: 4,
+    maxReferencias: 4,
+    costoVideo: 4,       // créditos de prueba, solo al entregar
     sondeoMs: 3000,        // cada cuánto se pregunta por la solicitud
     esperaMaxMin: 60       // tope de espera por solicitud remota
   };
@@ -408,17 +460,17 @@
     reserved: 0,
     qty: 1,
     route: "auto",
-    file: null,
-    previewUrl: null,
+    files: [],           // hasta 4 referencias: {file, url}
     jobs: [],
     seq: 0,
     sending: false,
-    conn: { base:"", code:"", connected:false, checking:false }
+    conn: { base:"", code:"", connected:false, checking:false },
+    video: { url:"", prompt:"", busy:false }
   };
 
   var $ = function(id){ return document.getElementById(id); };
-  var dropZone=$("dropZone"), refInput=$("refInput"), previewBox=$("previewBox"),
-      previewImg=$("previewImg"), fileMeta=$("fileMeta"), promptEl=$("prompt"),
+  var dropZone=$("dropZone"), refInput=$("refInput"), refGrid=$("refGrid"),
+      addRefBtn=$("addRefBtn"), promptEl=$("prompt"),
       charCount=$("charCount"), qtyOut=$("qtyOut"), costOut=$("costOut"),
       availOut=$("availOut"), etaOut=$("etaOut"), generateBtn=$("generateBtn"),
       formError=$("formError"), queueBox=$("queueBox"), galleryBox=$("galleryBox"),
@@ -426,7 +478,9 @@
       modeBadge=$("modeBadge"), footNote=$("footNote"), connPill=$("connPill"),
       motorUrlInput=$("motorUrlInput"), inviteCodeInput=$("inviteCodeInput"),
       testConnBtn=$("testConnBtn"), disconnectBtn=$("disconnectBtn"),
-      connStatus=$("connStatus"), connStatusText=$("connStatusText");
+      connStatus=$("connStatus"), connStatusText=$("connStatusText"),
+      videoDialog=$("videoDialog"), videoImg=$("videoImg"), videoPrompt=$("videoPrompt"),
+      videoStatus=$("videoStatus"), videoConfirmBtn=$("videoConfirmBtn");
 
   var ROUTES = {
     auto:   { label:"Automática", eta:"menos de 1 minuto", stepMs:1100 },
@@ -450,7 +504,7 @@
     if(!state.sending){
       generateBtn.textContent = state.qty === 1 ? "Generar mi imagen" : "Generar mis " + state.qty + " imágenes";
     }
-    $("step1").classList.toggle("done", !!state.file);
+    $("step1").classList.toggle("done", state.files.length > 0);
     $("step2").classList.toggle("done", promptEl.value.trim().length >= 8);
   }
 
@@ -632,41 +686,74 @@
   }
   reflectConnection();
 
-  /* ---------- Referencia: subir, arrastrar, pegar ---------- */
-  function setFile(file){
-    showError("");
-    if(!file) return;
-    if(!/^image\/(jpeg|png|webp)$/.test(file.type)){
-      showError("Ese archivo no es una imagen válida. Sube un JPG, PNG o WEBP.");
-      return;
-    }
-    if(file.size > 15 * 1024 * 1024){
-      showError("La imagen pesa más de 15 MB. Sube una más ligera.");
-      return;
-    }
-    if(state.previewUrl) URL.revokeObjectURL(state.previewUrl);
-    state.file = file;
-    state.previewUrl = URL.createObjectURL(file);
-    previewImg.src = state.previewUrl;
-    fileMeta.textContent = file.name + " · " + (file.size/1024/1024).toFixed(2) + " MB";
-    previewBox.classList.add("on");
-    dropZone.style.display = "none";
-    refresh();
+  /* ---------- Referencias: subir varias, arrastrar, pegar ---------- */
+  function renderRefs(){
+    refGrid.innerHTML = "";
+    state.files.forEach(function(entry, index){
+      var fig = document.createElement("figure");
+      fig.className = "ref-card";
+      var img = document.createElement("img");
+      img.src = entry.url;
+      img.alt = "Referencia " + (index+1) + ": " + entry.file.name;
+      var cap = document.createElement("figcaption");
+      var meta = document.createElement("span");
+      meta.className = "ref-meta";
+      var title = document.createElement("strong");
+      title.textContent = "Referencia " + (index+1) + (state.files.length > 1 ? " · persona " + (index+1) : "");
+      meta.appendChild(title);
+      meta.appendChild(document.createTextNode(
+        entry.file.name + " · " + (entry.file.size/1024/1024).toFixed(2) + " MB"));
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn-ghost";
+      remove.textContent = "Quitar";
+      remove.setAttribute("aria-label", "Quitar la referencia " + (index+1));
+      remove.addEventListener("click", function(){
+        URL.revokeObjectURL(entry.url);
+        state.files = state.files.filter(function(e){ return e !== entry; });
+        renderRefs(); refresh();
+      });
+      cap.appendChild(meta); cap.appendChild(remove);
+      fig.appendChild(img); fig.appendChild(cap);
+      refGrid.appendChild(fig);
+    });
+    var has = state.files.length > 0;
+    refGrid.classList.toggle("on", has);
+    dropZone.style.display = has ? "none" : "";
+    var room = state.files.length < CONFIG.maxReferencias;
+    addRefBtn.classList.toggle("on", has && room);
+    addRefBtn.textContent = "+ Añadir otra referencia (" + state.files.length + " de " + CONFIG.maxReferencias + ")";
   }
-  function clearFile(){
-    state.file = null;
-    if(state.previewUrl) URL.revokeObjectURL(state.previewUrl);
-    state.previewUrl = null;
-    previewImg.removeAttribute("src");
-    previewBox.classList.remove("on");
-    dropZone.style.display = "";
-    refInput.value = "";
-    refresh();
+  function addFiles(list){
+    if(!list || !list.length) return;
+    showError("");
+    var rejected = [];
+    Array.prototype.forEach.call(list, function(file){
+      if(!file) return;
+      if(state.files.length >= CONFIG.maxReferencias){
+        rejected.push("solo caben " + CONFIG.maxReferencias + " referencias");
+        return;
+      }
+      if(!/^image\/(jpeg|png|webp)$/.test(file.type)){
+        rejected.push("«" + file.name + "» no es JPG, PNG ni WEBP");
+        return;
+      }
+      if(file.size > 15 * 1024 * 1024){
+        rejected.push("«" + file.name + "» pesa más de 15 MB");
+        return;
+      }
+      state.files.push({ file: file, url: URL.createObjectURL(file) });
+    });
+    if(rejected.length){
+      showError("No se añadió todo: " + rejected.join("; ") + ".");
+    }
+    renderRefs(); refresh();
   }
   dropZone.addEventListener("click", function(){ refInput.click(); });
   dropZone.addEventListener("keydown", function(e){
     if(e.key === "Enter" || e.key === " "){ e.preventDefault(); refInput.click(); }
   });
+  addRefBtn.addEventListener("click", function(){ refInput.click(); });
   ["dragover","dragenter"].forEach(function(ev){
     dropZone.addEventListener(ev, function(e){ e.preventDefault(); dropZone.classList.add("over"); });
   });
@@ -674,19 +761,24 @@
     dropZone.addEventListener(ev, function(e){ e.preventDefault(); dropZone.classList.remove("over"); });
   });
   dropZone.addEventListener("drop", function(e){
-    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if(f) setFile(f);
+    addFiles(e.dataTransfer && e.dataTransfer.files);
   });
   document.addEventListener("paste", function(e){
     var items = e.clipboardData && e.clipboardData.items;
     if(!items) return;
+    var pasted = [];
     for(var i=0;i<items.length;i++){
-      if(items[i].type.indexOf("image/") === 0){ setFile(items[i].getAsFile()); break; }
+      if(items[i].type.indexOf("image/") === 0){
+        var f = items[i].getAsFile();
+        if(f) pasted.push(f);
+      }
     }
+    if(pasted.length) addFiles(pasted);
   });
-  refInput.addEventListener("change", function(){ setFile(refInput.files[0]); });
-  $("replaceBtn").addEventListener("click", function(){ refInput.click(); });
-  $("removeBtn").addEventListener("click", clearFile);
+  refInput.addEventListener("change", function(){
+    addFiles(refInput.files);
+    refInput.value = "";
+  });
 
   /* ---------- Prompt ---------- */
   promptEl.addEventListener("input", function(){
@@ -705,10 +797,10 @@
   /* ---------- Cantidad y ruta ---------- */
   $("qtyMinus").addEventListener("click", function(){ if(state.qty>1){ state.qty--; refresh(); } });
   $("qtyPlus").addEventListener("click", function(){ if(state.qty<CONFIG.maxCantidad){ state.qty++; refresh(); } });
-  Array.prototype.forEach.call(document.querySelectorAll(".route"), function(btn){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-route]"), function(btn){
     btn.addEventListener("click", function(){
       state.route = btn.getAttribute("data-route");
-      Array.prototype.forEach.call(document.querySelectorAll(".route"), function(b){
+      Array.prototype.forEach.call(document.querySelectorAll("[data-route]"), function(b){
         b.setAttribute("aria-pressed", b === btn ? "true" : "false");
       });
       refresh();
@@ -732,19 +824,34 @@
     if(/oficina|profesional|negocio/.test(t))  return {a:"rgba(90,130,180,.26)", b:"rgba(230,235,240,.18)",f:"saturate(.92) contrast(1.06) brightness(1.04)"};
     return {a:"rgba(224,154,74,.26)", b:"rgba(90,60,140,.22)", f:"saturate(1.15) contrast(1.06)"};
   }
-  function makePreview(file, promptText, index){
-    return new Promise(function(resolve, reject){
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function(){
+  function makePreview(files, promptText, index){
+    var loads = files.map(function(file){
+      return new Promise(function(resolve, reject){
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function(){ resolve({ img: img, url: url }); };
+        img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("img")); };
+        img.src = url;
+      });
+    });
+    return Promise.all(loads).then(function(loaded){
+      return new Promise(function(resolve, reject){
         var S = 1024, c = document.createElement("canvas");
         c.width = S; c.height = S;
         var ctx = c.getContext("2d");
-        var scale = Math.max(S/img.width, S/img.height) * (1 + index*0.06);
-        var w = img.width*scale, h = img.height*scale;
         var mood = moodFor(promptText);
+        var sliceW = S / loaded.length;
         ctx.filter = mood.f;
-        ctx.drawImage(img, (S-w)/2 + index*14, (S-h)/2, w, h);
+        loaded.forEach(function(entry, i){
+          var img = entry.img;
+          var scale = Math.max(sliceW/img.width, S/img.height) * (1 + index*0.06);
+          var w = img.width*scale, h = img.height*scale;
+          ctx.save();
+          ctx.beginPath(); ctx.rect(i*sliceW, 0, sliceW, S); ctx.clip();
+          ctx.drawImage(img, i*sliceW + (sliceW-w)/2 + index*14, (S-h)/2, w, h);
+          ctx.restore();
+          URL.revokeObjectURL(entry.url);
+        });
         ctx.filter = "none";
         var g = ctx.createLinearGradient(0,0,S,S);
         g.addColorStop(0, mood.a); g.addColorStop(1, mood.b);
@@ -759,13 +866,10 @@
         ctx.fillStyle = "#fff";
         ctx.font = "600 26px system-ui, sans-serif";
         ctx.fillText("VISTA PREVIA DE PRUEBA", 28, S-18);
-        URL.revokeObjectURL(url);
         c.toBlob(function(blob){
           if(blob) resolve(blob); else reject(new Error("canvas"));
         }, "image/png");
-      };
-      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("img")); };
-      img.src = url;
+      });
     });
   }
 
@@ -793,7 +897,9 @@
         '<div class="bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + pct + '%"></i></div>';
       div.querySelector(".job-prompt").textContent = job.prompt;
       var charged = (typeof job.cobrados === "number") ? job.cobrados : job.qty;
-      var meta = plural(job.qty,"imagen","imágenes") + " · ruta " + ROUTES[job.route].label +
+      var meta = plural(job.qty,"imagen","imágenes") +
+        (job.refs > 1 ? " · " + job.refs + " referencias" : "") +
+        " · ruta " + ROUTES[job.route].label +
         (job.remoto ? " · por Tailscale" : " · simulada") +
         " · " + plural(charged,"crédito","créditos") +
         (job.error ? " · sin cobro"
@@ -877,7 +983,16 @@
     a.download = "imagen-" + job.id + "-" + (index+1) + ".png";
     if(/^https?:\/\//i.test(url)){ a.target = "_blank"; a.rel = "noopener"; }
     a.textContent = "Descargar";
-    fig.appendChild(img); fig.appendChild(cap); fig.appendChild(a);
+    var actions = document.createElement("div");
+    actions.className = "result-actions";
+    actions.appendChild(a);
+    var vbtn = document.createElement("button");
+    vbtn.type = "button";
+    vbtn.className = "btn-video";
+    vbtn.textContent = "Convertir en video";
+    vbtn.addEventListener("click", function(){ openVideoDialog(url, job); });
+    actions.appendChild(vbtn);
+    fig.appendChild(img); fig.appendChild(cap); fig.appendChild(actions);
     galleryBox.insertBefore(fig, galleryBox.firstChild);
   }
 
@@ -886,7 +1001,7 @@
     for(var i=0;i<job.qty;i++){
       (function(index){
         chain = chain.then(function(){
-          return makePreview(job.file, job.prompt, index).then(function(blob){
+          return makePreview(job.files, job.prompt, index).then(function(blob){
             addResultToGallery(job, URL.createObjectURL(blob), index, false);
           });
         });
@@ -1015,7 +1130,10 @@
 
   function submitRemote(job){
     var form = new FormData();
-    form.append("referencia", job.file, job.file.name || "referencia.jpg");
+    var nombres = ["referencia", "referencia2", "referencia3", "referencia4"];
+    job.files.forEach(function(file, i){
+      form.append(nombres[i], file, file.name || (nombres[i] + ".jpg"));
+    });
     form.append("prompt", job.prompt);
     form.append("cantidad", String(job.qty));
     form.append("ruta", job.route);
@@ -1043,6 +1161,183 @@
       throw new Error(networkErrorText() + " No se te cobró nada.");
     });
   }
+
+  /* ---------- Convertir en video (Venice, vía el motor) ----------
+     POST /videos con referencia —la imagen entregada—, prompt
+     de movimiento —puede ir vacío— y segundos=5. Sondeo en
+     GET /solicitudes/{id} hasta "entregado", campo video como
+     data URI MP4. Costo fijo CONFIG.costoVideo, solo al entregar. */
+  function setVideoStatus(kind, msg){
+    videoStatus.className = "video-status" + (msg ? " on" : "") + (kind ? " " + kind : "");
+    videoStatus.textContent = msg || "";
+  }
+  function openVideoDialog(url, job){
+    state.video.url = url;
+    state.video.prompt = job.prompt;
+    state.video.busy = false;
+    videoImg.src = url;
+    videoPrompt.value = "";
+    videoConfirmBtn.disabled = false;
+    videoConfirmBtn.textContent = "Generar video · " + CONFIG.costoVideo + " créditos";
+    setVideoStatus("", "");
+    if(!isRemote()){
+      setVideoStatus("bad", "Para convertir en video primero conecta la página con tu computadora en el panel «Prueba por Tailscale»: el video lo genera Venice a través de tu motor.");
+    }
+    if(typeof videoDialog.showModal === "function"){
+      if(!videoDialog.open) videoDialog.showModal();
+    } else {
+      videoDialog.setAttribute("open", "");
+    }
+  }
+  function closeVideoDialog(){
+    if(typeof videoDialog.close === "function" && videoDialog.open) videoDialog.close();
+    else videoDialog.removeAttribute("open");
+  }
+  $("videoCancel").addEventListener("click", closeVideoDialog);
+
+  /* La imagen entregada viaja como archivo en el campo referencia. */
+  function videoForm(){
+    return fetch(state.video.url).then(function(r){
+      if(!r.ok) throw new Error("fetch");
+      return r.blob();
+    }).then(function(blob){
+      var form = new FormData();
+      form.append("referencia", blob, "referencia.png");
+      form.append("prompt", videoPrompt.value.trim());
+      form.append("segundos", "5");
+      return form;
+    });
+  }
+  function addVideoToGallery(url, promptText){
+    var fig = document.createElement("figure");
+    fig.className = "result";
+    var vid = document.createElement("video");
+    vid.src = url;
+    vid.controls = true;
+    vid.playsInline = true;
+    vid.preload = "metadata";
+    vid.setAttribute("aria-label", "Video generado: " + promptText);
+    var cap = document.createElement("figcaption");
+    cap.textContent = "Video · " + promptText;
+    var a = document.createElement("a");
+    a.className = "dl";
+    a.href = url;
+    a.download = "video.mp4";
+    a.textContent = "Descargar video";
+    fig.appendChild(vid); fig.appendChild(cap); fig.appendChild(a);
+    galleryBox.insertBefore(fig, galleryBox.firstChild);
+    galleryHint.textContent = "Tu video está listo: reprodúcelo aquí o toca «Descargar video» para guardarlo.";
+    $("step3").classList.add("done");
+  }
+  function finishVideo(url, promptText, mensaje){
+    state.reserved -= CONFIG.costoVideo;
+    state.credits -= CONFIG.costoVideo;
+    addVideoToGallery(url, promptText);
+    addHistory({ prompt: "Video: " + promptText, qty: 1, refs: 1, route: "venice", remoto: true,
+                 time: new Date().toLocaleTimeString("es", {hour:"2-digit", minute:"2-digit"}) },
+               "Video entregado · −" + plural(CONFIG.costoVideo,"crédito","créditos"));
+    refresh();
+    setVideoStatus("ok", (mensaje ? mensaje + " " : "") +
+      "¡Listo! Tu video quedó en «Tus imágenes», arriba de todo. Puedes cerrar esta ventana.");
+    live.textContent = "Video entregado: " + promptText;
+  }
+  function failVideo(msg){
+    state.reserved -= CONFIG.costoVideo;
+    refresh();
+    setVideoStatus("bad", msg);
+    live.textContent = "El video no se pudo generar. Sin cobro.";
+  }
+  function pollVideo(id, promptText, startedAt, fails){
+    if(Date.now() - startedAt > CONFIG.esperaMaxMin * 60 * 1000){
+      failVideo("El video tardó más de " + CONFIG.esperaMaxMin + " minutos y dejé de esperarlo. Revisa el motor; no se te cobró.");
+      return;
+    }
+    fetchJson(state.conn.base + "/solicitudes/" + encodeURIComponent(id),
+              { method:"GET", headers: connHeaders() }, 15000)
+      .then(function(res){
+        if(!res.ok){
+          if(res.status === 401 || res.status === 403 || fails >= 8){
+            failVideo(httpErrorText(res.status, res.data, "tu solicitud de video"));
+            return;
+          }
+          setTimeout(function(){ pollVideo(id, promptText, startedAt, fails + 1); }, CONFIG.sondeoMs);
+          return;
+        }
+        var data = res.data || {};
+        var stage = stageFromEstado(data.estado);
+        if(stage === -1){
+          failVideo(serverMessage(data) || "El motor no pudo generar el video. Revisa la ventana del motor; no se te cobró.");
+          return;
+        }
+        if(stage === 3){
+          if(typeof data.video === "string" && /^data:video\//i.test(data.video)){
+            finishVideo(data.video, promptText, serverMessage(data));
+          } else {
+            failVideo("Tu computadora marcó el video como entregado, pero no devolvió el archivo. Revisa el motor; no se te cobró.");
+          }
+          return;
+        }
+        setVideoStatus("", stage === 2 ? "Generando tu video en Venice…" : "Tu video está en cola en tu computadora…");
+        setTimeout(function(){ pollVideo(id, promptText, startedAt, 0); }, CONFIG.sondeoMs);
+      })
+      .catch(function(){
+        if(fails >= 8){
+          failVideo("Se perdió la conexión con tu computadora mientras generaba el video. Revisa que siga encendida y el Funnel activo; no se te cobró.");
+          return;
+        }
+        setTimeout(function(){ pollVideo(id, promptText, startedAt, fails + 1); }, CONFIG.sondeoMs);
+      });
+  }
+  videoConfirmBtn.addEventListener("click", function(){
+    if(state.video.busy) return;
+    if(!isRemote()){
+      setVideoStatus("bad", "Primero conecta la página con tu computadora en el panel «Prueba por Tailscale» y vuelve a intentarlo.");
+      return;
+    }
+    if(CONFIG.costoVideo > available()){
+      setVideoStatus("bad", "No te alcanzan los créditos: el video cuesta " + plural(CONFIG.costoVideo,"crédito","créditos") +
+        " y tienes " + plural(available(),"crédito","créditos") + " disponibles. Recarga créditos de prueba arriba.");
+      return;
+    }
+    state.video.busy = true;
+    videoConfirmBtn.disabled = true;
+    videoConfirmBtn.textContent = "Enviando a tu computadora…";
+    setVideoStatus("", "");
+    var promptText = videoPrompt.value.trim() || state.video.prompt;
+    videoForm().then(function(form){
+      return fetchJson(state.conn.base + "/videos",
+        { method:"POST", headers: connHeaders(), body: form }, 90000);
+    }).then(function(res){
+      state.video.busy = false;
+      videoConfirmBtn.disabled = false;
+      videoConfirmBtn.textContent = "Generar video · " + CONFIG.costoVideo + " créditos";
+      if(!res.ok){
+        setVideoStatus("bad", httpErrorText(res.status, res.data, "la ruta de video"));
+        return;
+      }
+      var data = res.data || {};
+      var id = data.id;
+      if(id === undefined || id === null || id === ""){
+        setVideoStatus("bad", "Tu computadora aceptó el video pero no devolvió su número de seguimiento. Revisa el motor; no se te cobró.");
+        return;
+      }
+      state.reserved += CONFIG.costoVideo;
+      refresh();
+      if(stageFromEstado(data.estado) === 3 &&
+         typeof data.video === "string" && /^data:video\//i.test(data.video)){
+        finishVideo(data.video, promptText, serverMessage(data));
+        return;
+      }
+      setVideoStatus("", "Tu video entró a la cola de tu computadora. Puedes cerrar esta ventana: al entregarse aparecerá en «Tus imágenes».");
+      live.textContent = "Video en cola: " + promptText;
+      pollVideo(String(id), promptText, Date.now(), 0);
+    }).catch(function(){
+      state.video.busy = false;
+      videoConfirmBtn.disabled = false;
+      videoConfirmBtn.textContent = "Generar video · " + CONFIG.costoVideo + " créditos";
+      setVideoStatus("bad", networkErrorText() + " No se te cobró nada.");
+    });
+  });
 
   /* ---------- Cola simulada (sin conexión) ---------- */
   function processQueue(){
@@ -1087,8 +1382,8 @@
   generateBtn.addEventListener("click", function(){
     showError("");
     var text = promptEl.value.trim();
-    if(!state.file){
-      showError("Primero sube tu imagen de referencia (paso 1).");
+    if(!state.files.length){
+      showError("Primero sube al menos una imagen de referencia (paso 1).");
       dropZone.focus();
       return;
     }
@@ -1106,7 +1401,8 @@
     var now = new Date();
     var job = {
       id: state.seq,
-      file: state.file,
+      files: state.files.map(function(entry){ return entry.file; }),
+      refs: state.files.length,
       prompt: text,
       qty: state.qty,
       route: state.route,
