@@ -210,8 +210,8 @@
     <div class="head-side">
       <span class="badge-test" id="modeBadge">Modo de prueba · sin cobros</span>
       <div class="credits" aria-label="Saldo de créditos">
-        <strong id="creditBalance">10</strong><span>créditos</span>
-        <button type="button" class="btn-ghost" id="topUp">+10 de prueba</button>
+        <strong id="creditBalance">100</strong><span>créditos</span>
+        <button type="button" class="btn-ghost" id="topUp">+100 de prueba</button>
       </div>
     </div>
   </header>
@@ -324,7 +324,7 @@
       </div>
 
       <div class="summary">
-        <span>Saldo disponible: <strong id="availOut">10 créditos</strong></span>
+        <span>Saldo disponible: <strong id="availOut">100 créditos</strong></span>
         <span>Tiempo estimado: <strong id="etaOut">menos de 1 minuto</strong></span>
       </div>
 
@@ -397,7 +397,7 @@
      ============================================================ */
   var CONFIG = {
     motorUrl: "",          // vacío = se escribe en la página (Tailscale)
-    creditosIniciales: 10, // saldo de prueba
+    creditosIniciales: 100, // saldo de prueba
     maxCantidad: 4,
     sondeoMs: 3000,        // cada cuánto se pregunta por la solicitud
     esperaMaxMin: 60       // tope de espera por solicitud remota
@@ -715,7 +715,7 @@
     });
   });
   $("topUp").addEventListener("click", function(){
-    state.credits += 10;
+    state.credits += 100;
     showError("");
     refresh();
   });
